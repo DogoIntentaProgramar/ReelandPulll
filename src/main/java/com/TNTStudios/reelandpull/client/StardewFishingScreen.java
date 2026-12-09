@@ -13,46 +13,59 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 public class StardewFishingScreen extends Screen {
 
-    private static final int TRACK_WIDTH = 22;
-    private static final int TRACK_HEIGHT = 150;
-    private static final int PROGRESS_BAR_WIDTH = 8;
+    private static final int TRACK_WIDTH = 26;
+    private static final int TRACK_HEIGHT = 160;
+    private static final int PROGRESS_BAR_WIDTH = 10;
+    private static final int PROGRESS_BAR_GAP = 12;
+
+    // Paleta
+    private static final int C_OUTER_FRAME = 0xFF2B1B0E;
+    private static final int C_INNER_FRAME = 0xFF6B4A2B;
+    private static final int C_TRACK_TOP   = 0xFF1A527A;
+    private static final int C_TRACK_BOT   = 0xFF0A2D45;
+    private static final int C_BAR_BORDER  = 0xFF2E6B1F;
+    private static final int C_BAR_HI      = 0xFF9BEF73;
+    private static final int C_BAR_LO      = 0xFF3E9E28;
+    private static final int C_FISH_BODY   = 0xFFFF8B3A;
+    private static final int C_FISH_DARK   = 0xFFB23E15;
+    private static final int C_FISH_BELLY  = 0xFFFFC38A;
+    private static final int C_FISH_EYE    = 0xFFFFFFFF;
+    private static final int C_FISH_PUPIL  = 0xFF1A1A1A;
 
     private final FishingMinigameSession session;
     private boolean holdingInput;
     private boolean finishedSent;
 
     public StardewFishingScreen(int bobberEntityId, float barSize, float fishDifficulty) {
-        super(Component.literal("Fishing Minigame"));
+        super(Component.literal("Minijuego de Pesca"));
+        Minecraft mc = Minecraft.getInstance();
         this.session = new FishingMinigameSession(
                 bobberEntityId,
                 barSize,
                 fishDifficulty,
-                Minecraft.getInstance().level != null
-                        ? Minecraft.getInstance().level.getRandom()
-                        : net.minecraft.util.RandomSource.create()
+                mc.level != null ? mc.level.getRandom() : net.minecraft.util.RandomSource.create()
         );
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (finishedSent) {
-            return;
-        }
+        if (finishedSent) return;
 
-        boolean spaceDown = Minecraft.getInstance().getWindow() != null
-                && InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), InputConstants.KEY_SPACE);
+        Minecraft mc = Minecraft.getInstance();
+        boolean spaceDown = mc.getWindow() != null
+                && InputConstants.isKeyDown(mc.getWindow().getWindow(), InputConstants.KEY_SPACE);
 
         session.tick(
                 holdingInput || spaceDown,
                 Config.BAR_GRAVITY.get(),
                 Config.BAR_LIFT.get(),
+                Config.BAR_DAMPING.get(),
+                Config.BAR_MAX_VELOCITY.get(),
                 Config.FISH_MAX_SPEED.get(),
                 Config.PROGRESS_GAIN_PER_TICK.get(),
                 Config.PROGRESS_LOSS_PER_TICK.get(),
-                this.minecraft != null && this.minecraft.level != null
-                        ? this.minecraft.level.getRandom()
-                        : net.minecraft.util.RandomSource.create()
+                mc.level != null ? mc.level.getRandom() : net.minecraft.util.RandomSource.create()
         );
 
         if (session.isWon()) {
@@ -62,42 +75,112 @@ public class StardewFishingScreen extends Screen {
         }
     }
 
+    /**
+     * Sobrescrito para eliminar el blur de fondo que MC aplica desde 1.20.2.
+     * Sólo dibujamos un overlay semitransparente.
+     */
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void renderBackground(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
+        gg.fill(0, 0, this.width, this.height, 0x99000000);
+    }
+
+    @Override
+    public void render(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
+        super.render(gg, mouseX, mouseY, partialTick);
+
         int centerX = this.width / 2;
         int topY = (this.height - TRACK_HEIGHT) / 2;
+        int trackLeft  = centerX - TRACK_WIDTH / 2;
+        int trackRight = centerX + TRACK_WIDTH / 2;
 
-        // Marco exterior y fondo del riel
-        guiGraphics.fill(centerX - TRACK_WIDTH / 2 - 2, topY - 2,
-                centerX + TRACK_WIDTH / 2 + 2, topY + TRACK_HEIGHT + 2, 0xFF2B1B0E);
-        guiGraphics.fill(centerX - TRACK_WIDTH / 2, topY,
-                centerX + TRACK_WIDTH / 2, topY + TRACK_HEIGHT, 0xFF1E4D6B);
+        // Interpolación para render suave
+        float barPos   = session.getBarPositionInterpolated(partialTick);
+        float fishPos  = session.getFishPositionInterpolated(partialTick);
+        float progress = session.getProgressInterpolated(partialTick);
 
-        // Barra verde del jugador
-        int barHeight = Math.max(10, Math.round(session.getBarSize() * TRACK_HEIGHT));
-        int barCenterY = topY + Math.round(session.getBarPosition() * TRACK_HEIGHT);
-        int barTop = Mth.clamp(barCenterY - barHeight / 2, topY, topY + TRACK_HEIGHT - barHeight);
-        guiGraphics.fill(centerX - TRACK_WIDTH / 2 + 2, barTop,
-                centerX + TRACK_WIDTH / 2 - 2, barTop + barHeight, 0xFF6BE048);
+        // --- Sombra + marco exterior (madera) ---
+        gg.fill(trackLeft - 6, topY - 6, trackRight + 6, topY + TRACK_HEIGHT + 6, 0x40000000);
+        gg.fill(trackLeft - 3, topY - 3, trackRight + 3, topY + TRACK_HEIGHT + 3, C_OUTER_FRAME);
+        gg.fill(trackLeft - 2, topY - 2, trackRight + 2, topY + TRACK_HEIGHT + 2, C_INNER_FRAME);
 
-        // Indicador del pez
-        int fishY = topY + Math.round(session.getFishPosition() * TRACK_HEIGHT);
-        guiGraphics.fill(centerX - 6, fishY - 4, centerX + 6, fishY + 4, 0xFFFFB347);
-        guiGraphics.fill(centerX - 4, fishY - 2, centerX + 4, fishY + 2, 0xFFFF5E3A);
+        // --- Fondo del riel con gradiente ---
+        gg.fillGradient(trackLeft, topY, trackRight, topY + TRACK_HEIGHT, C_TRACK_TOP, C_TRACK_BOT);
 
-        // Medidor lateral de progreso de captura
-        int progX = centerX + TRACK_WIDTH / 2 + 8;
-        guiGraphics.fill(progX - 1, topY - 1, progX + PROGRESS_BAR_WIDTH + 1, topY + TRACK_HEIGHT + 1, 0xFF2B1B0E);
-        guiGraphics.fill(progX, topY, progX + PROGRESS_BAR_WIDTH, topY + TRACK_HEIGHT, 0xFF2A2A2A);
+        // Guías sutiles cada 25%
+        for (int i = 1; i < 4; i++) {
+            int my = topY + (TRACK_HEIGHT * i / 4);
+            gg.fill(trackLeft + 2, my, trackRight - 2, my + 1, 0x25FFFFFF);
+        }
 
-        int filledHeight = Math.round(session.getProgress() * TRACK_HEIGHT);
-        int filledTop = topY + TRACK_HEIGHT - filledHeight;
-        int progColor = session.getProgress() > 0.65f ? 0xFF4CE068 : (session.getProgress() > 0.30f ? 0xFFE6D645 : 0xFFE04848);
-        guiGraphics.fill(progX, filledTop, progX + PROGRESS_BAR_WIDTH, topY + TRACK_HEIGHT, progColor);
+        // --- Barra verde del jugador ---
+        int barHeight  = Math.max(12, Math.round(session.getBarSize() * TRACK_HEIGHT));
+        int barCenterY = topY + Math.round(barPos * TRACK_HEIGHT);
+        int barTop     = Mth.clamp(barCenterY - barHeight / 2, topY, topY + TRACK_HEIGHT - barHeight);
+        int barBottom  = barTop + barHeight;
+        int barLeft    = trackLeft + 3;
+        int barRight   = trackRight - 3;
 
-        guiGraphics.drawCenteredString(this.font, "Clic / Espacio para subir", centerX, topY - 16, 0xFFFFFF);
+        // Borde
+        gg.fill(barLeft - 1, barTop - 1, barRight + 1, barBottom + 1, C_BAR_BORDER);
+        // Gradiente interior
+        gg.fillGradient(barLeft, barTop, barRight, barBottom, C_BAR_HI, C_BAR_LO);
+        // Brillo superior
+        gg.fill(barLeft, barTop, barRight, barTop + 2, C_BAR_HI);
 
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+        // --- Pez ---
+        int fishY = topY + Math.round(fishPos * TRACK_HEIGHT);
+
+        // Glow suave alrededor
+        gg.fill(centerX - 10, fishY - 7, centerX + 10, fishY + 7, 0x30FFD08A);
+
+        // Cola
+        gg.fill(centerX - 9, fishY - 2, centerX - 6, fishY + 2, C_FISH_DARK);
+        gg.fill(centerX - 8, fishY - 1, centerX - 6, fishY + 1, C_FISH_BODY);
+
+        // Cuerpo (silueta)
+        gg.fill(centerX - 6, fishY - 4, centerX + 6, fishY + 4, C_FISH_DARK);
+        gg.fill(centerX - 6, fishY - 3, centerX + 6, fishY + 3, C_FISH_BODY);
+        // Vientre claro
+        gg.fill(centerX - 4, fishY + 1, centerX + 4, fishY + 3, C_FISH_BELLY);
+
+        // Aleta superior
+        gg.fill(centerX - 1, fishY - 5, centerX + 2, fishY - 3, C_FISH_DARK);
+
+        // Ojo
+        gg.fill(centerX + 2, fishY - 2, centerX + 4, fishY,     C_FISH_EYE);
+        gg.fill(centerX + 3, fishY - 2, centerX + 4, fishY - 1, C_FISH_PUPIL);
+
+        // --- Barra de progreso lateral ---
+        int progX = trackRight + PROGRESS_BAR_GAP;
+        // Marco
+        gg.fill(progX - 2, topY - 3, progX + PROGRESS_BAR_WIDTH + 2, topY + TRACK_HEIGHT + 3, C_OUTER_FRAME);
+        gg.fill(progX - 1, topY - 2, progX + PROGRESS_BAR_WIDTH + 1, topY + TRACK_HEIGHT + 2, C_INNER_FRAME);
+        // Fondo
+        gg.fill(progX, topY, progX + PROGRESS_BAR_WIDTH, topY + TRACK_HEIGHT, 0xFF1A1A1A);
+
+        // Relleno
+        int filledHeight = Math.round(progress * TRACK_HEIGHT);
+        if (filledHeight > 0) {
+            int filledTop = topY + TRACK_HEIGHT - filledHeight;
+            int color;
+            if (progress > 0.65f)      color = 0xFF4CE068;
+            else if (progress > 0.30f) color = 0xFFE6D645;
+            else                       color = 0xFFE04848;
+
+            gg.fill(progX, filledTop, progX + PROGRESS_BAR_WIDTH, topY + TRACK_HEIGHT, color);
+            // Brillo superior del relleno
+            gg.fill(progX, filledTop, progX + PROGRESS_BAR_WIDTH, filledTop + 1, 0x80FFFFFF);
+        }
+
+        // Porcentaje
+        String pct = Math.round(progress * 100) + "%";
+        gg.drawString(this.font, pct, progX + PROGRESS_BAR_WIDTH + 3, topY + TRACK_HEIGHT - 8,
+                0xFFFFFFFF, true);
+
+        // --- Textos ---
+        gg.drawCenteredString(this.font, "¡Pesca!", centerX, topY - 22, 0xFFFFE28A);
+        gg.drawCenteredString(this.font, "Clic / Espacio para subir",
+                centerX, topY + TRACK_HEIGHT + 10, 0xFFDDDDDD);
     }
 
     @Override
@@ -133,9 +216,7 @@ public class StardewFishingScreen extends Screen {
     }
 
     private void sendResultAndClose(boolean success) {
-        if (finishedSent) {
-            return;
-        }
+        if (finishedSent) return;
         finishedSent = true;
         PacketDistributor.sendToServer(new FishingMinigameResultPayload(session.getBobberId(), success));
         super.onClose();

@@ -7,11 +7,19 @@ public class Config {
 
     public static final ModConfigSpec.DoubleValue BAR_GRAVITY = BUILDER
             .comment("Gravedad aplicada a la barra verde cuando no se mantiene clic/espacio")
-            .defineInRange("barGravity", 0.045, 0.005, 0.25);
+            .defineInRange("barGravity", 0.028, 0.005, 0.25);
 
     public static final ModConfigSpec.DoubleValue BAR_LIFT = BUILDER
-            .comment("Impulso ascendente por tick al mantener presionado")
-            .defineInRange("barLift", 0.075, 0.01, 0.35);
+            .comment("Impulso ascendente por tick al mantener presionado (con ramp-up)")
+            .defineInRange("barLift", 0.015, 0.003, 0.35);
+
+    public static final ModConfigSpec.DoubleValue BAR_DAMPING = BUILDER
+            .comment("Factor de amortiguación de la velocidad (menor = más control, evita acumulación)")
+            .defineInRange("barDamping", 0.78, 0.5, 0.98);
+
+    public static final ModConfigSpec.DoubleValue BAR_MAX_VELOCITY = BUILDER
+            .comment("Velocidad vertical máxima absoluta de la barra por tick")
+            .defineInRange("barMaxVelocity", 0.10, 0.02, 0.5);
 
     public static final ModConfigSpec.DoubleValue FISH_MAX_SPEED = BUILDER
             .comment("Velocidad máxima vertical del pez dentro del riel (en fracción por tick)")
