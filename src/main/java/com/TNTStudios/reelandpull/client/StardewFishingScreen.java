@@ -32,6 +32,11 @@ public class StardewFishingScreen extends Screen {
     private static final int EFFECT_TICKS = 22;
     private static final int PLAYING = FishingStatePayload.PLAYING;
 
+    // Ticks que la pantalla permanece visible tras ganar. 4 ticks (~0.2 s) => cierre casi instantáneo.
+    private static final int WIN_RESULT_TICKS = 4;
+    // Ticks tras perder (para que el jugador lea el motivo).
+    private static final int LOSS_RESULT_TICKS = 34;
+
     private static final Component TITLE = text("fishing");
     private static final Component LIFT = text("lift");
     private static final Component ESCAPE = text("escape");
@@ -82,7 +87,8 @@ public class StardewFishingScreen extends Screen {
         snapshotAge = 0;
 
         if (!isPlaying()) {
-            resultTicks = next.outcome() > 0 ? 44 : 34;
+            // Cierre casi instantáneo al ganar: solo 4 ticks de feedback.
+            resultTicks = next.outcome() > 0 ? WIN_RESULT_TICKS : LOSS_RESULT_TICKS;
             effect = next.outcome() > 0 ? REEL : SLIP;
             effectAge = 0;
             if (next.outcome() > 0) {
