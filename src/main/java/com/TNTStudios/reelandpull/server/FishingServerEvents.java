@@ -21,6 +21,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -88,10 +89,22 @@ public class FishingServerEvents {
                     .withParameter(LootContextParams.THIS_ENTITY, hook)
                     .create(LootContextParamSets.FISHING);
 
+            // Tabla base: junk + treasure + pez (vanilla)
             LootTable lootTable = serverLevel.getServer().reloadableRegistries()
                     .getLootTable(BuiltInLootTables.FISHING);
 
-            List<ItemStack> drops = lootTable.getRandomItems(lootParams);
+            // Sub-tabla SOLO de peces (cod, salmón, pez globo, pez tropical)
+            LootTable fishOnlyTable = serverLevel.getServer().reloadableRegistries()
+                    .getLootTable(BuiltInLootTables.FISHING_FISH);
+
+            List<ItemStack> drops = new ArrayList<>(lootTable.getRandomItems(lootParams));
+
+            // Extra: 1-2 tiradas adicionales a la tabla de peces → más variedad
+            int extraFishRolls = 1 + serverPlayer.getRandom().nextInt(2); // 1 o 2
+            for (int i = 0; i < extraFishRolls; i++) {
+                drops.addAll(fishOnlyTable.getRandomItems(lootParams));
+            }
+
             for (ItemStack stack : drops) {
                 ItemEntity itemEntity = new ItemEntity(
                         serverLevel,

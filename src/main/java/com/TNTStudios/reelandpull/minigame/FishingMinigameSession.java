@@ -117,6 +117,12 @@ public class FishingMinigameSession {
     public float getBarPosition()    { return barPosition; }
     public float getFishPosition()   { return fishPosition; }
 
+    // --- TEMPORIZADOR ---
+    public int getTicksElapsed()     { return ticksElapsed; }
+    public int getTicksRemaining()   { return Math.max(0, DEFAULT_DURATION_TICKS - ticksElapsed); }
+    public float getSecondsRemaining() { return getTicksRemaining() / 20.0f; }
+    public float getTimeRatio()      { return getTicksRemaining() / (float) DEFAULT_DURATION_TICKS; }
+
     public float getBarPositionInterpolated(float partialTick) {
         return Mth.lerp(partialTick, prevBarPosition, barPosition);
     }

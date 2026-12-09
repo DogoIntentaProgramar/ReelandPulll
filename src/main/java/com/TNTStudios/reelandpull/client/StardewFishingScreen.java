@@ -32,6 +32,11 @@ public class StardewFishingScreen extends Screen {
     private static final int C_FISH_EYE    = 0xFFFFFFFF;
     private static final int C_FISH_PUPIL  = 0xFF1A1A1A;
 
+    // Colores del temporizador
+    private static final int C_TIMER_OK    = 0xFF7CFF9C;
+    private static final int C_TIMER_WARN  = 0xFFE6D645;
+    private static final int C_TIMER_DANGER= 0xFFFF5555;
+
     private final FishingMinigameSession session;
     private boolean holdingInput;
     private boolean finishedSent;
@@ -75,10 +80,6 @@ public class StardewFishingScreen extends Screen {
         }
     }
 
-    /**
-     * Sobrescrito para eliminar el blur de fondo que MC aplica desde 1.20.2.
-     * Sólo dibujamos un overlay semitransparente.
-     */
     @Override
     public void renderBackground(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
         gg.fill(0, 0, this.width, this.height, 0x99000000);
@@ -120,45 +121,29 @@ public class StardewFishingScreen extends Screen {
         int barLeft    = trackLeft + 3;
         int barRight   = trackRight - 3;
 
-        // Borde
         gg.fill(barLeft - 1, barTop - 1, barRight + 1, barBottom + 1, C_BAR_BORDER);
-        // Gradiente interior
         gg.fillGradient(barLeft, barTop, barRight, barBottom, C_BAR_HI, C_BAR_LO);
-        // Brillo superior
         gg.fill(barLeft, barTop, barRight, barTop + 2, C_BAR_HI);
 
         // --- Pez ---
         int fishY = topY + Math.round(fishPos * TRACK_HEIGHT);
 
-        // Glow suave alrededor
         gg.fill(centerX - 10, fishY - 7, centerX + 10, fishY + 7, 0x30FFD08A);
-
-        // Cola
         gg.fill(centerX - 9, fishY - 2, centerX - 6, fishY + 2, C_FISH_DARK);
         gg.fill(centerX - 8, fishY - 1, centerX - 6, fishY + 1, C_FISH_BODY);
-
-        // Cuerpo (silueta)
         gg.fill(centerX - 6, fishY - 4, centerX + 6, fishY + 4, C_FISH_DARK);
         gg.fill(centerX - 6, fishY - 3, centerX + 6, fishY + 3, C_FISH_BODY);
-        // Vientre claro
         gg.fill(centerX - 4, fishY + 1, centerX + 4, fishY + 3, C_FISH_BELLY);
-
-        // Aleta superior
         gg.fill(centerX - 1, fishY - 5, centerX + 2, fishY - 3, C_FISH_DARK);
-
-        // Ojo
         gg.fill(centerX + 2, fishY - 2, centerX + 4, fishY,     C_FISH_EYE);
         gg.fill(centerX + 3, fishY - 2, centerX + 4, fishY - 1, C_FISH_PUPIL);
 
         // --- Barra de progreso lateral ---
         int progX = trackRight + PROGRESS_BAR_GAP;
-        // Marco
         gg.fill(progX - 2, topY - 3, progX + PROGRESS_BAR_WIDTH + 2, topY + TRACK_HEIGHT + 3, C_OUTER_FRAME);
         gg.fill(progX - 1, topY - 2, progX + PROGRESS_BAR_WIDTH + 1, topY + TRACK_HEIGHT + 2, C_INNER_FRAME);
-        // Fondo
         gg.fill(progX, topY, progX + PROGRESS_BAR_WIDTH, topY + TRACK_HEIGHT, 0xFF1A1A1A);
 
-        // Relleno
         int filledHeight = Math.round(progress * TRACK_HEIGHT);
         if (filledHeight > 0) {
             int filledTop = topY + TRACK_HEIGHT - filledHeight;
@@ -168,14 +153,49 @@ public class StardewFishingScreen extends Screen {
             else                       color = 0xFFE04848;
 
             gg.fill(progX, filledTop, progX + PROGRESS_BAR_WIDTH, topY + TRACK_HEIGHT, color);
-            // Brillo superior del relleno
             gg.fill(progX, filledTop, progX + PROGRESS_BAR_WIDTH, filledTop + 1, 0x80FFFFFF);
         }
 
-        // Porcentaje
         String pct = Math.round(progress * 100) + "%";
         gg.drawString(this.font, pct, progX + PROGRESS_BAR_WIDTH + 3, topY + TRACK_HEIGHT - 8,
                 0xFFFFFFFF, true);
+
+        // ================= TEMPORIZADOR =================
+        float secondsLeft = session.getSecondsRemaining();
+        float timeRatio   = Mth.clamp(session.getTimeRatio(), 0.0f, 1.0f);
+
+        // Color según el tiempo restante
+        int timerColor;
+        if (timeRatio > 0.5f)      timerColor = C_TIMER_OK;
+        else if (timeRatio > 0.25f) timerColor = C_TIMER_WARN;
+        else                        timerColor = C_TIMER_DANGER;
+
+        // Texto: "⏱ 12.4s"
+        String timerText = String.format("%.1fs", secondsLeft);
+        int timerTextY = Math.max(4, topY - 34);
+        gg.drawCenteredString(this.font, timerText, centerX, timerTextY, timerColor);
+
+        // Barra horizontal fina debajo del texto
+        int timerBarWidth  = TRACK_WIDTH + 18;
+        int timerBarHeight = 3;
+        int timerBarX = centerX - timerBarWidth / 2;
+        int timerBarY = timerTextY + 10;
+
+        // Fondo
+        gg.fill(timerBarX - 1, timerBarY - 1,
+                timerBarX + timerBarWidth + 1, timerBarY + timerBarHeight + 1,
+                C_OUTER_FRAME);
+        gg.fill(timerBarX, timerBarY,
+                timerBarX + timerBarWidth, timerBarY + timerBarHeight,
+                0xFF1A1A1A);
+
+        // Relleno
+        int timeFill = Math.round(timeRatio * timerBarWidth);
+        if (timeFill > 0) {
+            gg.fill(timerBarX, timerBarY,
+                    timerBarX + timeFill, timerBarY + timerBarHeight,
+                    timerColor);
+        }
 
         // --- Textos ---
         gg.drawCenteredString(this.font, "¡Pesca!", centerX, topY - 22, 0xFFFFE28A);
