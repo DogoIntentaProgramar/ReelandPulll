@@ -1,0 +1,17 @@
+{
+  "screen.reelandpull.fishing": "Reel & Pull",
+  "screen.reelandpull.lift": "Mantén clic izq. o Espacio para subir",
+  "screen.reelandpull.escape": "Esc para cerrar",
+  "screen.reelandpull.keep_fish": "Mantén el pez en la red",
+  "screen.reelandpull.tracking": "Pez en la red",
+  "screen.reelandpull.caught": "¡Captura asegurada!",
+  "screen.reelandpull.caught_one": "1 objeto pescado",
+  "screen.reelandpull.caught_count": "%s objetos pescados",
+  "screen.reelandpull.timeout": "El pez se escapó",
+  "screen.reelandpull.line_lost": "El sedal quedó flojo",
+  "screen.reelandpull.time": "%ss",
+  "screen.reelandpull.splash": "¡PLAF!",
+  "screen.reelandpull.tug": "¡TAC!",
+  "screen.reelandpull.reel": "¡ZAS!",
+  "screen.reelandpull.slip": "¡FSSS!"
+}

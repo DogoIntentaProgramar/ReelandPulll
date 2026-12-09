@@ -1,5 +1,17 @@
 {
-  "itemGroup.reelandpull": "Example Mod Tab",
-  "block.reelandpull.example_block": "Example Block",
-  "item.reelandpull.example_item": "Example Item"
+  "screen.reelandpull.fishing": "Reel & Pull",
+  "screen.reelandpull.lift": "Hold left click or Space to lift",
+  "screen.reelandpull.escape": "Esc to close",
+  "screen.reelandpull.keep_fish": "Keep the fish in the net",
+  "screen.reelandpull.tracking": "Fish in the net",
+  "screen.reelandpull.caught": "Catch secured",
+  "screen.reelandpull.caught_one": "1 item caught",
+  "screen.reelandpull.caught_count": "%s items caught",
+  "screen.reelandpull.timeout": "The fish got away",
+  "screen.reelandpull.line_lost": "The line went slack",
+  "screen.reelandpull.time": "%ss",
+  "screen.reelandpull.splash": "SPLASH!",
+  "screen.reelandpull.tug": "TUG!",
+  "screen.reelandpull.reel": "WHIRR!",
+  "screen.reelandpull.slip": "SWISH!"
 }
